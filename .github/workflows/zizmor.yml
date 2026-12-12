@@ -2,7 +2,7 @@ name: GitHub Actions Security Analysis with zizmor 🌈
 
 on:
   push:
-    branches: ["main", "upgrade/vault", "upgrade/yugen"]
+    branches: ["main", "upgrade/vault", "upgrade/yugen", "upgrade/pqready"]
   pull_request:
     branches: ["**"]
   workflow_dispatch:
