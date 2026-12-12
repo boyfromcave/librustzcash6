@@ -31,6 +31,7 @@ use crate::consensus::{BlockHeight, NetworkType, NetworkUpgrade, Parameters};
 ///         nu6: Some(BlockHeight::from_u32(1)),
 ///         nu6_1: Some(BlockHeight::from_u32(1)),
 ///         nu6_2: Some(BlockHeight::from_u32(1)),
+///         pqready: None,
 ///         vault: None,
 ///         yugen: None,
 ///     };
@@ -48,6 +49,8 @@ pub struct LocalNetwork {
     pub nu6: Option<BlockHeight>,
     pub nu6_1: Option<BlockHeight>,
     pub nu6_2: Option<BlockHeight>,
+    /// PQREADY (before Vault); post-quantum transparent signatures.
+    pub pqready: Option<BlockHeight>,
     pub vault: Option<BlockHeight>,
     /// Yugen (after Vault); regtest/devnet only.
     pub yugen: Option<BlockHeight>,
@@ -75,6 +78,7 @@ impl Parameters for LocalNetwork {
             NetworkUpgrade::Nu6 => self.nu6,
             NetworkUpgrade::Nu6_1 => self.nu6_1,
             NetworkUpgrade::Nu6_2 => self.nu6_2,
+            NetworkUpgrade::PqReady => self.pqready,
             NetworkUpgrade::Vault => self.vault,
             NetworkUpgrade::Yugen => self.yugen,
             #[cfg(zcash_unstable = "nu7")]
@@ -122,6 +126,7 @@ mod tests {
             nu6: Some(expected_nu6),
             nu6_1: Some(expected_nu6_1),
             nu6_2: Some(expected_nu6_2),
+            pqready: None,
             vault: None,
             yugen: None,
             #[cfg(zcash_unstable = "nu7")]
@@ -174,6 +179,7 @@ mod tests {
             nu6: Some(expected_nu6),
             nu6_1: Some(expected_nu6_1),
             nu6_2: Some(expected_nu6_2),
+            pqready: None,
             vault: None,
             yugen: None,
             #[cfg(zcash_unstable = "nu7")]
@@ -244,6 +250,7 @@ mod tests {
             nu6: None,
             nu6_1: None,
             nu6_2: None,
+            pqready: Some(BlockHeight::from_u32(10)),
             vault: Some(BlockHeight::from_u32(10)),
             yugen: None,
             #[cfg(zcash_unstable = "nu7")]
@@ -291,6 +298,7 @@ mod tests {
             nu6: Some(expected_nu6),
             nu6_1: Some(expected_nu6_1),
             nu6_2: Some(expected_nu6_2),
+            pqready: None,
             vault: None,
             yugen: None,
             #[cfg(zcash_unstable = "nu7")]

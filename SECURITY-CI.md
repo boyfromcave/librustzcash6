@@ -24,7 +24,7 @@ actions are pinned to full commit SHAs. The same pins are used across the Yellow
 
 - `ycash.consensus.zcash-only-branch-id` (critical): a Zcash-only mainnet branch ID that Ycash replaced.
 - `ycash.consensus.branch-id-literal-outside-definition` (high): Ycash's own branch IDs
-  (`0x374d694f` Ycash, `0x6d5b7a31` Vault) written as a literal anywhere but their one definition in
+  (`0x374d694f` Ycash, `0x50515231` PQREADY, `0x6d5b7a31` Vault) written as a literal anywhere but their one definition in
   `zcash_protocol::consensus`.
 - `ycash.parse.panic-in-transaction-reader` (high): `unwrap`/`expect`/`panic!`/`unreachable!` in a
   `read*`/`parse*` function of the transaction, block, transparent and encoding parsers, which read

@@ -9,6 +9,13 @@ adds one thing on the `upgrade/vault` branch: the proposed **vault network upgra
 side recognises the new epoch. Nothing else in the crates changes; the post-quantum layer of the
 vault upgrade lives entirely in the node and needs no change here.
 
+The `upgrade/pqready` line splits that upgrade in three, in the order PQREADY, Vault, Yugen:
+`NetworkUpgrade::PqReady` (`BranchId::PqReady = 0x50515231`, a proposed value) sits directly before
+`Vault`, is v4-only like it (no Orchard, v5 not valid), and has no mainnet height; on
+testnet-yb-fast it shares Vault's recorded height, so no block there is ever under its ID.
+testnet-yb-slow has its own ID for it (`BranchId::SlowPqReady = 0xca64035f`, proposed), as it has
+for Vault.
+
 > **Status: in development.** The vault upgrade has no activation height on mainnet or testnet.
 
 `ycash6`'s `Cargo.toml` pins every `zcash_*` crate to this repository at a fixed revision. The

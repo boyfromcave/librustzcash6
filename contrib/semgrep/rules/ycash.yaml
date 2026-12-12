@@ -33,7 +33,7 @@ rules:
 
   - id: ycash.consensus.branch-id-literal-outside-definition
     languages: [rust]
-    # Ycash's own consensus branch IDs (0x374d694f Ycash, 0x6d5b7a31 Vault) have exactly one
+    # Ycash's own consensus branch IDs (0x374d694f Ycash, 0x50515231 PQREADY, 0x6d5b7a31 Vault) have exactly one
     # definition: components/zcash_protocol/src/consensus.rs, BranchId::try_from and
     # From<BranchId> for u32. Anywhere else a literal is a second definition that a future
     # change to the branch ID (as the Vault upgrade made, on both node lines and here together)
@@ -47,8 +47,8 @@ rules:
     # A regex, not `pattern: $N` (which visits every expression and times out on the large
     # files); line and doc comments are excluded so prose may name the IDs.
     patterns:
-      - pattern-regex: (?i)\b0x(6d5b_?7a31|374d_?694f)(_?u32)?\b
-      - pattern-not-regex: (?i)//[^\n]*0x(6d5b_?7a31|374d_?694f)
+      - pattern-regex: (?i)\b0x(6d5b_?7a31|374d_?694f|5051_?5231)(_?u32)?\b
+      - pattern-not-regex: (?i)//[^\n]*0x(6d5b_?7a31|374d_?694f|5051_?5231)
       - pattern-not-inside: assert_eq!(...)
       - pattern-not-inside: assert_ne!(...)
     message: >-

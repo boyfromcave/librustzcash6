@@ -50,6 +50,12 @@ fn vault_transactions_stay_v4() {
         TxVersion::suggested_for_branch(BranchId::Vault),
         TxVersion::V4
     );
+    // PQREADY starts the rule.
+    for b in [BranchId::PqReady, BranchId::SlowPqReady] {
+        assert!(TxVersion::V4.valid_in_branch(b));
+        assert!(!TxVersion::V5.valid_in_branch(b));
+        assert_eq!(TxVersion::suggested_for_branch(b), TxVersion::V4);
+    }
     // NU5's answers are unchanged.
     assert!(TxVersion::V5.valid_in_branch(BranchId::Nu5));
 }
@@ -65,6 +71,7 @@ fn shadow_fork_branch_ids_sign_apart() {
         (BranchId::SlowShadow, BranchId::Canopy),
         (BranchId::LegacyShadow, BranchId::Canopy),
         (BranchId::SlowVault, BranchId::Vault),
+        (BranchId::SlowPqReady, BranchId::PqReady),
     ] {
         assert_eq!(b.rules(), rules);
         assert_eq!(TxVersion::suggested_for_branch(b), TxVersion::V4);
@@ -89,10 +96,12 @@ fn shadow_fork_branch_ids_sign_apart() {
         let mut hashes = vec![];
         for b in [
             BranchId::Canopy,
+            BranchId::PqReady,
             BranchId::Vault,
             BranchId::SlowShadow,
             BranchId::LegacyShadow,
             BranchId::SlowVault,
+            BranchId::SlowPqReady,
         ] {
             let tx = Transaction::read(&tv.tx[..], b).unwrap();
             assert_eq!(tx.consensus_branch_id(), b);
