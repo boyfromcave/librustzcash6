@@ -497,6 +497,8 @@ impl Parameters for MainNetwork {
             NetworkUpgrade::Nu6 => None,
             NetworkUpgrade::Nu6_1 => None,
             NetworkUpgrade::Nu6_2 => None,
+            // PQREADY (post-quantum transparent signatures): not yet scheduled.
+            NetworkUpgrade::PqReady => None,
             // The Ycash vault primitive: not yet scheduled.
             NetworkUpgrade::Vault => None,
             // Yugen (post-quantum shielded pool): regtest/devnet only.
@@ -546,6 +548,9 @@ impl Parameters for TestNetwork {
             NetworkUpgrade::Nu6 => None,
             NetworkUpgrade::Nu6_1 => None,
             NetworkUpgrade::Nu6_2 => None,
+            // PQREADY on testnet-yb-fast: the recorded Vault height (the two share it there, so
+            // the epoch at 510,400 is Vault's and no block is ever under PqReady's ID).
+            NetworkUpgrade::PqReady => Some(BlockHeight(510_400)),
             // The Ycash vault primitive on testnet-yb-fast (ycashd chainparams.cpp,
             // CTestNetFastParams): H_V = 510,400, a placeholder until the testnet's launch
             // ceremony; this row follows ycashd's if it moves.
@@ -634,6 +639,9 @@ pub enum NetworkUpgrade {
     ///
     /// [Nu6.2]: https://z.cash/upgrade/nu6.2/
     Nu6_2,
+    /// The Ycash PQREADY network upgrade (post-quantum transparent signatures and
+    /// addresses), before Vault. A v4/Sapling-era upgrade like Vault.
+    PqReady,
     /// The Ycash Vault network upgrade (the vault primitive: BIP68/BIP112
     /// relative timelocks and signer-set opcodes).
     Vault,
@@ -669,6 +677,7 @@ impl fmt::Display for NetworkUpgrade {
             NetworkUpgrade::Nu6 => write!(f, "Nu6"),
             NetworkUpgrade::Nu6_1 => write!(f, "Nu6.1"),
             NetworkUpgrade::Nu6_2 => write!(f, "Nu6.2"),
+            NetworkUpgrade::PqReady => write!(f, "PQReady"),
             NetworkUpgrade::Vault => write!(f, "Vault"),
             NetworkUpgrade::Yugen => write!(f, "Yugen"),
             #[cfg(zcash_unstable = "nu7")]
@@ -692,6 +701,7 @@ impl NetworkUpgrade {
             NetworkUpgrade::Nu6 => BranchId::Nu6,
             NetworkUpgrade::Nu6_1 => BranchId::Nu6_1,
             NetworkUpgrade::Nu6_2 => BranchId::Nu6_2,
+            NetworkUpgrade::PqReady => BranchId::PqReady,
             NetworkUpgrade::Vault => BranchId::Vault,
             NetworkUpgrade::Yugen => BranchId::Yugen,
             #[cfg(zcash_unstable = "nu7")]
@@ -717,6 +727,7 @@ const UPGRADES_IN_ORDER: &[NetworkUpgrade] = &[
     NetworkUpgrade::Nu6,
     NetworkUpgrade::Nu6_1,
     NetworkUpgrade::Nu6_2,
+    NetworkUpgrade::PqReady,
     NetworkUpgrade::Vault,
     NetworkUpgrade::Yugen,
     #[cfg(zcash_unstable = "nu7")]
@@ -774,6 +785,8 @@ pub enum BranchId {
     Nu6_1,
     /// The consensus rules deployed by [`NetworkUpgrade::Nu6_2`].
     Nu6_2,
+    /// The consensus rules deployed by [`NetworkUpgrade::PqReady`].
+    PqReady,
     /// The consensus rules deployed by [`NetworkUpgrade::Vault`].
     Vault,
     /// The consensus rules deployed by [`NetworkUpgrade::Yugen`].
@@ -790,6 +803,9 @@ pub enum BranchId {
     /// testnet-yb-slow's Vault upgrade: [`BranchId::Vault`]'s rules under the network's own
     /// branch ID, never mainnet's `0x6d5b7a31`.
     SlowVault,
+    /// testnet-yb-slow's PQREADY upgrade: [`BranchId::PqReady`]'s rules under the network's own
+    /// branch ID, never mainnet's `0x50515231`.
+    SlowPqReady,
     /// The consensus rules to be deployed by [`NetworkUpgrade::Nu7`].
     #[cfg(zcash_unstable = "nu7")]
     Nu7,
@@ -820,6 +836,7 @@ impl TryFrom<u32> for BranchId {
             0xc8e7_1055 => Ok(BranchId::Nu6),
             0x4dec_4df0 => Ok(BranchId::Nu6_1),
             0x5437_f330 => Ok(BranchId::Nu6_2),
+            0x5051_5231 => Ok(BranchId::PqReady),
             0x6d5b_7a31 => Ok(BranchId::Vault),
             0x5947_4e30 => Ok(BranchId::Yugen),
             // The Ycash shadow-fork testnets' own IDs (ycashd chainparams.cpp, testnet-yb-slow
@@ -827,6 +844,7 @@ impl TryFrom<u32> for BranchId {
             0x57a2_4d5d => Ok(BranchId::SlowShadow),
             0x3570_6728 => Ok(BranchId::LegacyShadow),
             0xe1f1_cc08 => Ok(BranchId::SlowVault),
+            0xca64_035f => Ok(BranchId::SlowPqReady),
             #[cfg(zcash_unstable = "nu7")]
             0xffff_ffff => Ok(BranchId::Nu7),
             #[cfg(zcash_unstable = "zfuture")]
@@ -850,11 +868,13 @@ impl From<BranchId> for u32 {
             BranchId::Nu6 => 0xc8e7_1055,
             BranchId::Nu6_1 => 0x4dec_4df0,
             BranchId::Nu6_2 => 0x5437_f330,
+            BranchId::PqReady => 0x5051_5231,
             BranchId::Vault => 0x6d5b_7a31,
             BranchId::Yugen => 0x5947_4e30,
             BranchId::SlowShadow => 0x57a2_4d5d,
             BranchId::LegacyShadow => 0x3570_6728,
             BranchId::SlowVault => 0xe1f1_cc08,
+            BranchId::SlowPqReady => 0xca64_035f,
             #[cfg(zcash_unstable = "nu7")]
             BranchId::Nu7 => 0xffff_ffff,
             #[cfg(zcash_unstable = "zfuture")]
@@ -869,12 +889,14 @@ impl BranchId {
     /// This is `self` for every branch except the Ycash shadow-fork testnets' own IDs, which
     /// carry the rules of another branch under a different ID: [`BranchId::SlowShadow`] and
     /// [`BranchId::LegacyShadow`] stand for [`BranchId::Canopy`] (the epoch before the split on
-    /// Ycash mainnet), [`BranchId::SlowVault`] for [`BranchId::Vault`]. Signatures commit to the
+    /// Ycash mainnet), [`BranchId::SlowVault`] for [`BranchId::Vault`] and
+    /// [`BranchId::SlowPqReady`] for [`BranchId::PqReady`]. Signatures commit to the
     /// ID itself (`u32::from(self)`), never to `rules()`.
     pub fn rules(&self) -> BranchId {
         match self {
             BranchId::SlowShadow | BranchId::LegacyShadow => BranchId::Canopy,
             BranchId::SlowVault => BranchId::Vault,
+            BranchId::SlowPqReady => BranchId::PqReady,
             other => *other,
         }
     }
@@ -951,6 +973,9 @@ impl BranchId {
                 .map(|lower| (lower, params.activation_height(NetworkUpgrade::Nu6_2))),
             BranchId::Nu6_2 => params
                 .activation_height(NetworkUpgrade::Nu6_2)
+                .map(|lower| (lower, params.activation_height(NetworkUpgrade::PqReady))),
+            BranchId::PqReady => params
+                .activation_height(NetworkUpgrade::PqReady)
                 .map(|lower| (lower, params.activation_height(NetworkUpgrade::Vault))),
             BranchId::Vault => params
                 .activation_height(NetworkUpgrade::Vault)
@@ -968,7 +993,10 @@ impl BranchId {
                 }),
             // A shadow-fork testnet's epochs are computed by ycashd from its own chain
             // parameters; no `Parameters` here knows them.
-            BranchId::SlowShadow | BranchId::LegacyShadow | BranchId::SlowVault => None,
+            BranchId::SlowShadow
+            | BranchId::LegacyShadow
+            | BranchId::SlowVault
+            | BranchId::SlowPqReady => None,
             #[cfg(zcash_unstable = "nu7")]
             BranchId::Nu7 => params
                 .activation_height(NetworkUpgrade::Nu7)
@@ -989,7 +1017,8 @@ impl BranchId {
         use BranchId::*;
         match self {
             Sprout | Overwinter | Sapling | Ycash | Blossom | Heartwood | Canopy | Nu5 | Nu6
-            | Nu6_1 | Nu6_2 | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault => true,
+            | Nu6_1 | Nu6_2 | PqReady | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault
+            | SlowPqReady => true,
             #[cfg(zcash_unstable = "nu7")]
             BranchId::Nu7 => false,
             #[cfg(zcash_unstable = "zfuture")]
@@ -1002,8 +1031,8 @@ impl BranchId {
         use BranchId::*;
         match self {
             Sprout | Overwinter => false,
-            Sapling | Ycash | Blossom | Heartwood | Canopy | Nu5 | Nu6 | Nu6_1 | Nu6_2 | Vault
-            | Yugen | SlowShadow | LegacyShadow | SlowVault => true,
+            Sapling | Ycash | Blossom | Heartwood | Canopy | Nu5 | Nu6 | Nu6_1 | Nu6_2
+            | PqReady | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault | SlowPqReady => true,
             #[cfg(zcash_unstable = "nu7")]
             BranchId::Nu7 => true,
             #[cfg(zcash_unstable = "zfuture")]
@@ -1017,9 +1046,10 @@ impl BranchId {
         match self {
             // Vault is a v4/Sapling-era upgrade on Ycash: no Orchard, no v5
             // (ycashd ContextualCheckTransaction rejects a non-Sapling version
-            // group under Vault, quantum spec rule R-A3).
-            Sprout | Overwinter | Sapling | Ycash | Blossom | Heartwood | Canopy | Vault
-            | Yugen | SlowShadow | LegacyShadow | SlowVault => false,
+            // group under Vault, quantum spec rule R-A3). PQREADY, which carries the
+            // post-quantum signatures Vault used to carry, starts the same rule.
+            Sprout | Overwinter | Sapling | Ycash | Blossom | Heartwood | Canopy | PqReady
+            | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault | SlowPqReady => false,
             Nu5 | Nu6 | Nu6_1 | Nu6_2 => true,
             #[cfg(zcash_unstable = "nu7")]
             BranchId::Nu7 => true,
@@ -1049,10 +1079,12 @@ pub mod testing {
             BranchId::Nu6,
             BranchId::Nu6_1,
             BranchId::Nu6_2,
+            BranchId::PqReady,
             BranchId::Vault,
             BranchId::SlowShadow,
             BranchId::LegacyShadow,
             BranchId::SlowVault,
+            BranchId::SlowPqReady,
             #[cfg(zcash_unstable = "nu7")]
             BranchId::Nu7,
             #[cfg(zcash_unstable = "zfuture")]
@@ -1118,6 +1150,8 @@ mod tests {
     fn branch_id_from_u32() {
         assert_eq!(BranchId::try_from(0), Ok(BranchId::Sprout));
         assert!(BranchId::try_from(1).is_err());
+        assert_eq!(BranchId::try_from(0x5051_5231), Ok(BranchId::PqReady));
+        assert_eq!(u32::from(BranchId::PqReady), 0x5051_5231);
         assert_eq!(BranchId::try_from(0x6d5b_7a31), Ok(BranchId::Vault));
         assert_eq!(u32::from(BranchId::Vault), 0x6d5b_7a31);
         assert_eq!(BranchId::try_from(0x5947_4e30), Ok(BranchId::Yugen));
@@ -1133,6 +1167,7 @@ mod tests {
             (BranchId::SlowShadow, 0x57a2_4d5d, BranchId::Canopy),
             (BranchId::LegacyShadow, 0x3570_6728, BranchId::Canopy),
             (BranchId::SlowVault, 0xe1f1_cc08, BranchId::Vault),
+            (BranchId::SlowPqReady, 0xca64_035f, BranchId::PqReady),
         ];
         let others = [
             BranchId::Sprout,
@@ -1146,7 +1181,9 @@ mod tests {
             BranchId::Nu6,
             BranchId::Nu6_1,
             BranchId::Nu6_2,
+            BranchId::PqReady,
             BranchId::Vault,
+            BranchId::Yugen,
         ];
         for (b, id, rules) in shadow {
             assert_eq!(BranchId::try_from(id), Ok(b));
@@ -1180,6 +1217,18 @@ mod tests {
         }
         assert_ne!(u32::from(BranchId::SlowVault), u32::from(BranchId::Vault));
         assert_ne!(
+            u32::from(BranchId::SlowPqReady),
+            u32::from(BranchId::SlowVault)
+        );
+        assert_ne!(
+            u32::from(BranchId::SlowPqReady),
+            u32::from(BranchId::SlowShadow)
+        );
+        assert_ne!(
+            u32::from(BranchId::SlowPqReady),
+            u32::from(BranchId::LegacyShadow)
+        );
+        assert_ne!(
             u32::from(BranchId::SlowShadow),
             u32::from(BranchId::LegacyShadow)
         );
@@ -1196,6 +1245,19 @@ mod tests {
         assert!(!BranchId::Vault.has_orchard());
         assert!(BranchId::Vault.has_sapling());
         assert!(BranchId::Vault.sprout_uses_groth_proofs());
+    }
+
+    #[test]
+    fn pqready_is_sapling_era_without_orchard() {
+        // PQREADY starts R-A3: a v4/Sapling-era upgrade, placed directly before Vault.
+        assert!(!BranchId::PqReady.has_orchard());
+        assert!(BranchId::PqReady.has_sapling());
+        assert!(BranchId::PqReady.has_sprout());
+        assert!(BranchId::PqReady.sprout_uses_groth_proofs());
+        let pos = |nu| UPGRADES_IN_ORDER.iter().position(|u| *u == nu).unwrap();
+        assert_eq!(pos(NetworkUpgrade::PqReady) + 1, pos(NetworkUpgrade::Vault));
+        assert_eq!(pos(NetworkUpgrade::Vault) + 1, pos(NetworkUpgrade::Yugen));
+        assert_eq!(NetworkUpgrade::PqReady.branch_id(), BranchId::PqReady);
     }
 
     #[test]
@@ -1261,12 +1323,21 @@ mod tests {
             Some(BlockHeight(510_400))
         );
         assert_eq!(MAIN_NETWORK.activation_height(NetworkUpgrade::Vault), None);
+        assert_eq!(
+            TEST_NETWORK.activation_height(NetworkUpgrade::PqReady),
+            Some(BlockHeight(510_400))
+        );
+        assert_eq!(
+            MAIN_NETWORK.activation_height(NetworkUpgrade::PqReady),
+            None
+        );
     }
 
     // Kills: <NetworkUpgrade as Display>::fmt -> Ok(Default::default()).
     #[test]
     fn network_upgrade_display() {
         use alloc::string::ToString;
+        assert_eq!(NetworkUpgrade::PqReady.to_string(), "PQReady");
         assert_eq!(NetworkUpgrade::Vault.to_string(), "Vault");
         assert_eq!(NetworkUpgrade::Ycash.to_string(), "Ycash");
         assert_eq!(NetworkUpgrade::Nu6_1.to_string(), "Nu6.1");
@@ -1289,6 +1360,12 @@ mod tests {
             Some((BlockHeight(510_400), None))
         );
         assert_eq!(BranchId::Vault.height_bounds(&MAIN_NETWORK), None);
+        // PQREADY shares Vault's height on testnet-yb-fast: its epoch is empty there.
+        assert_eq!(
+            BranchId::PqReady.height_bounds(&TEST_NETWORK),
+            Some((BlockHeight(510_400), Some(BlockHeight(510_400))))
+        );
+        assert_eq!(BranchId::PqReady.height_bounds(&MAIN_NETWORK), None);
     }
 
     /// ycashd's upgrade schedules (ycash6 `upgrade/vault` @ 01d983770a, `src/chainparams.cpp`
@@ -1304,13 +1381,16 @@ mod tests {
         (NetworkUpgrade::Heartwood, 1_100_003, 0x6631_4da3),
         (NetworkUpgrade::Canopy, 1_100_006, 0x19bd_2d2f),
     ];
-    const YCASHD_TESTNET_FAST: [(NetworkUpgrade, u32, u32); 7] = [
+    const YCASHD_TESTNET_FAST: [(NetworkUpgrade, u32, u32); 8] = [
         (NetworkUpgrade::Overwinter, 207_500, 0x5ba8_1b19),
         (NetworkUpgrade::Sapling, 280_000, 0x76b8_09bb),
         (NetworkUpgrade::Ycash, 510_248, 0x374d_694f),
         (NetworkUpgrade::Blossom, 510_250, 0x8e47_1bd6),
         (NetworkUpgrade::Heartwood, 510_252, 0x6631_4da3),
         (NetworkUpgrade::Canopy, 510_254, 0x19bd_2d2f),
+        // PQREADY shares Vault's height: the later entry names the epoch, as in ycashd's
+        // CurrentEpoch (the highest active index).
+        (NetworkUpgrade::PqReady, 510_400, 0x5051_5231),
         (NetworkUpgrade::Vault, 510_400, 0x6d5b_7a31),
     ];
 
@@ -1381,7 +1461,11 @@ mod tests {
         let mut last = BlockHeight(0);
         for nu in UPGRADES_IN_ORDER {
             if let Some(h) = TEST_NETWORK.activation_height(*nu) {
-                assert!(h > last, "{nu}");
+                // PQREADY and Vault share a height; no other pair does.
+                assert!(
+                    h > last || (*nu == NetworkUpgrade::Vault && h == last),
+                    "{nu}"
+                );
                 last = h;
             }
         }

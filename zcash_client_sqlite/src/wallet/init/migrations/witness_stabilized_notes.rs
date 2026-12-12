@@ -443,6 +443,7 @@ mod tests {
             nu6: None,
             nu6_1: None,
             nu6_2: None,
+            pqready: at(NetworkUpgrade::PqReady),
             vault: at(NetworkUpgrade::Vault),
             yugen: at(NetworkUpgrade::Yugen),
             #[cfg(zcash_unstable = "nu7")]

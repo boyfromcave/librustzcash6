@@ -239,12 +239,16 @@ impl TxVersion {
             BranchId::Nu6 => TxVersion::V5,
             BranchId::Nu6_1 => TxVersion::V5,
             BranchId::Nu6_2 => TxVersion::V5,
-            // Ycash activates Vault without NU5: transactions stay v4.
+            // Ycash activates PQREADY and Vault without NU5: transactions stay v4.
+            BranchId::PqReady => TxVersion::V4,
             BranchId::Vault => TxVersion::V4,
             // Yugen keeps v4 (the Yugen field rides a v4 transaction under its own version group).
             BranchId::Yugen => TxVersion::V4,
             // The Ycash shadow-fork testnets' IDs: the rules of Canopy and Vault (BranchId::rules).
-            BranchId::SlowShadow | BranchId::LegacyShadow | BranchId::SlowVault => TxVersion::V4,
+            BranchId::SlowShadow
+            | BranchId::LegacyShadow
+            | BranchId::SlowVault
+            | BranchId::SlowPqReady => TxVersion::V4,
             #[cfg(zcash_unstable = "nu7")]
             BranchId::Nu7 => TxVersion::V6,
             #[cfg(zcash_unstable = "zfuture")]
@@ -264,7 +268,9 @@ impl TxVersion {
             TxVersion::V4 => match consensus_branch_id {
                 Sprout | Overwinter => false,
                 Sapling | Ycash | Blossom | Heartwood | Canopy | Nu5 | Nu6 | Nu6_1 | Nu6_2
-                | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault => true,
+                | PqReady | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault | SlowPqReady => {
+                    true
+                }
                 #[cfg(zcash_unstable = "nu7")]
                 Nu7 => false, // ZIP 2003
                 #[cfg(zcash_unstable = "zfuture")]
@@ -272,8 +278,9 @@ impl TxVersion {
             },
             TxVersion::V5 => match consensus_branch_id {
                 // Vault: transactions stay v4 (ycashd rejects v5 under Vault, quantum spec R-A3).
-                Sprout | Overwinter | Sapling | Ycash | Blossom | Heartwood | Canopy | Vault
-                | Yugen | SlowShadow | LegacyShadow | SlowVault => false,
+                // PQREADY starts the rule (OP_CHECKPQSIG is defined over the ZIP 243 sighash only).
+                Sprout | Overwinter | Sapling | Ycash | Blossom | Heartwood | Canopy | PqReady
+                | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault | SlowPqReady => false,
                 Nu5 | Nu6 | Nu6_1 | Nu6_2 => true,
                 #[cfg(zcash_unstable = "nu7")]
                 Nu7 => true,
@@ -283,17 +290,15 @@ impl TxVersion {
             #[cfg(zcash_unstable = "nu7")]
             TxVersion::V6 => match consensus_branch_id {
                 Sprout | Overwinter | Sapling | Ycash | Blossom | Heartwood | Canopy | Nu5
-                | Nu6 | Nu6_1 | Nu6_2 | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault => {
-                    false
-                }
+                | Nu6 | Nu6_1 | Nu6_2 | PqReady | Vault | Yugen | SlowShadow | LegacyShadow
+                | SlowVault | SlowPqReady => false,
                 Nu7 => true, // ZIP 230 or ZIP 248, whichever is chosen for activation
             },
             #[cfg(zcash_unstable = "zfuture")]
             TxVersion::ZFuture => match consensus_branch_id {
                 Sprout | Overwinter | Sapling | Ycash | Blossom | Heartwood | Canopy | Nu5
-                | Nu6 | Nu6_1 | Nu6_2 | Vault | Yugen | SlowShadow | LegacyShadow | SlowVault => {
-                    false
-                }
+                | Nu6 | Nu6_1 | Nu6_2 | PqReady | Vault | Yugen | SlowShadow | LegacyShadow
+                | SlowVault | SlowPqReady => false,
                 ZFuture => true,
             },
         }
@@ -978,9 +983,12 @@ impl Transaction {
                 | BranchId::Nu6_1
                 | BranchId::SlowShadow
                 | BranchId::LegacyShadow => ProofSizeEnforcement::Unenforced,
-                BranchId::Nu6_2 | BranchId::Vault | BranchId::Yugen | BranchId::SlowVault => {
-                    ProofSizeEnforcement::Strict
-                }
+                BranchId::Nu6_2
+                | BranchId::PqReady
+                | BranchId::Vault
+                | BranchId::Yugen
+                | BranchId::SlowVault
+                | BranchId::SlowPqReady => ProofSizeEnforcement::Strict,
                 #[cfg(zcash_unstable = "nu7")]
                 BranchId::Nu7 => ProofSizeEnforcement::Strict,
                 #[cfg(zcash_unstable = "zfuture")]
@@ -1378,11 +1386,13 @@ pub mod testing {
             BranchId::Nu6 => Just(TxVersion::V5).boxed(),
             BranchId::Nu6_1 => Just(TxVersion::V5).boxed(),
             BranchId::Nu6_2 => Just(TxVersion::V5).boxed(),
+            BranchId::PqReady => Just(TxVersion::V4).boxed(),
             BranchId::Vault => Just(TxVersion::V4).boxed(),
             BranchId::Yugen => Just(TxVersion::V4).boxed(),
-            BranchId::SlowShadow | BranchId::LegacyShadow | BranchId::SlowVault => {
-                Just(TxVersion::V4).boxed()
-            }
+            BranchId::SlowShadow
+            | BranchId::LegacyShadow
+            | BranchId::SlowVault
+            | BranchId::SlowPqReady => Just(TxVersion::V4).boxed(),
             #[cfg(zcash_unstable = "nu7")]
             BranchId::Nu7 => Just(TxVersion::V6).boxed(),
             #[cfg(zcash_unstable = "zfuture")]

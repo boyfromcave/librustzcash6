@@ -87,11 +87,6 @@ ignoreUntil = 2027-01-20
 reason = "webpki-roots 0.25: as RUSTSEC-2026-0346 (minreq in zcash_proofs `download-params`); 1.0 is bumped to 1.0.10 in this lockfile. Alias of RUSTSEC-2026-0382, so this entry also covers rustls-webpki 0.101.7 (0.103 is bumped to 0.103.16)"
 
 [[IgnoredVulns]]
-id = "RUSTSEC-2026-0009"
-ignoreUntil = 2027-01-20
-reason = "time 0.3.36 stack-exhaustion DoS in its parser: upstream pins time-core =0.1.2 (workspace Cargo.toml, MSRV), which blocks 0.3.47; used by the wallet crates (zcash_client_*) on their own data; not in the six crates"
-
-[[IgnoredVulns]]
 id = "RUSTSEC-2026-0386"
 ignoreUntil = 2027-01-21
 reason = "tokio 1.38.2 AsyncFd safe constructors violate I/O safety (fixed by deprecation in 1.51.6/1.53.3): pulled in by zcash_client_backend (`lightwalletd-tonic`, `tor`: tonic, hyper, arti/tor-rtcompat) and zcash_client_memory; nothing in the fork or those dependencies constructs an AsyncFd; `cargo update -p tokio --precise 1.53.3` does not resolve (it needs socket2 >=0.6.3, held at 0.6.1 by tonic 0.14.2); not in the six crates"
@@ -102,19 +97,9 @@ ignoreUntil = 2027-01-22
 reason = "crypto-bigint 0.5.5 timing variability in constant-time ops (fixed in 0.7.6): a lockfile entry for ssh-key 0.6.6's optional `p256`/`p384`/`p521` features (elliptic-curve 0.13.8), which nothing enables (ssh-key arrives through arti-client 0.35 tor-keymgr/tor-key-forge under zcash_client_backend `tor`, with `alloc`/`rsa` only); not compiled, so cargo-deny does not see it; 0.7.6 needs elliptic-curve 0.14 (ssh-key 0.7 is still a release candidate) and Rust 1.87 (toolchain 1.85.1); not in the six crates"
 
 [[IgnoredVulns]]
-id = "GHSA-7gcf-g7xr-8hxj"
-ignoreUntil = 2027-01-20
-reason = "serde_with 3.16 (pczt, eip681, wallet crates): 3.21 needs a newer time/time-core than upstream's =0.1.2 pin allows; not in the six crates"
-
-[[IgnoredVulns]]
-id = "GHSA-qwgh-2vcv-g2f7"
-ignoreUntil = 2027-01-25
-reason = "block-buffer 0.10.4 and 0.11.0-rc.3 under digest (sha2, blake2b_simd's digest impls) in the six crates. GHSA-qwgh-2vcv-g2f7 (moderate, GitHub-only, not in the RustSec database cargo-deny reads): a panic caught inside a digest's compress callback can leave block-buffer's cursor out of range, so a later use of the same buffer reads or writes out of bounds. Fixed only in 0.12.1 (the digest 0.11 line); the digest 0.10 line, which every released sha2/sha3/blake2 still uses, has no fixed release. ycashd, the consumer of those crates, builds its Rust library with panic = 'abort', and nothing in this workspace calls catch_unwind, so a panic inside a compress callback is never caught and the cursor is never reused. Revisit when the RustCrypto hashes ship on digest 0.11."
-
-[[IgnoredVulns]]
 id = "RUSTSEC-2026-0459"
-ignoreUntil = 2026-12-11
-reason = "Triaged 2026-11-11; expiry kept, the upgrade is under way (owner: beta2 lane SQLITE-UPGRADE, librustzcash6 branch up/b2-rusqlite-041). Advisory: SQLite before 3.54.0 (CVE-2026-119375) returns uninitialised page-cache memory when a database is opened beside a crafted -wal of a different page size; libsqlite3-sys 0.37.0 here bundles SQLite 3.51.3, the fix is libsqlite3-sys 0.39 (SQLite 3.54.x), which only rusqlite 0.41 uses. Chains (cargo tree -i libsqlite3-sys --all-features): rusqlite 0.39 (workspace Cargo.toml) <- zcash_client_sqlite, <- components/schemerz-rusqlite (in-tree copy, requirement ^0.39), and <- tor-dirmgr 0.44.0 (requires rusqlite >=0.36.0, <0.40.0) <- arti-client 0.44 <- zcash_client_backend feature `tor` (optional, not default; enabled only by all-features builds; yew and x402-ycash do not enable it and their locks hold no arti). Cargo allows one package with links = \"sqlite3\" per lockfile and the lockfile resolves every optional dependency, so while `tor` exists at arti <= 0.48 (tor-dirmgr 0.47.0 and 0.48.0 still require < 0.41.0) this workspace cannot lock rusqlite 0.41. Same flaw, no advisory, no scanner flags it: sqlite-wasm-rs 0.5.5 (rusqlite 0.39's wasm32 backend, in this lock) bundles SQLite 3.53.0; fixed by sqlite-wasm-rs 0.6.3 (3.54.1), which rusqlite 0.41 accepts. Reachability: a process is exposed only if a less trusted party can create the database's -wal file (SQLite's pagerOpenWalIfPresent opens a present -wal even for a rollback-journal database, which zcash_client_sqlite uses); these are library crates and the database path is the consumer's (yew, x402-ycash light); arti's directory cache lives under the caller's tor dir, which arti checks with fs-mistrust by default (zcash_client_backend/src/tor.rs). Not in the six crates ycash6 builds; ycash6's Cargo.lock has no rusqlite, libsqlite3-sys or arti. deny.toml carries the same id"
+ignoreUntil = 2027-01-25
+reason = "Triaged 2026-11-11; re-triaged 2026-12-12, expiry renewed. Advisory: SQLite before 3.54.0 (CVE-2026-119375) returns uninitialised page-cache memory when a database is opened beside a crafted -wal of a different page size; libsqlite3-sys 0.37.0 here bundles SQLite 3.51.3, the fix is libsqlite3-sys 0.39 (SQLite 3.54.x), which only rusqlite 0.41 uses. Chains (cargo tree -i libsqlite3-sys --all-features): rusqlite 0.39 <- zcash_client_sqlite, <- components/schemerz-rusqlite (in-tree copy), and <- tor-dirmgr 0.44.0 (requires rusqlite >=0.36.0, <0.40.0) <- arti-client 0.44 <- zcash_client_backend feature `tor` (optional, not default). Cargo allows one package with links = \"sqlite3\" per lockfile and the lockfile resolves every optional dependency, so this lock cannot hold rusqlite 0.41 while `tor` pins arti below 0.49: tor-dirmgr 0.48.0 still requires rusqlite < 0.41.0, and arti-client 0.49.0 (2026-12-01, the first whose tor-dirmgr accepts rusqlite < 0.43.0) does not resolve here, because it needs digest ^0.11.3 and upstream pins bip32 =0.6.0-pre.1 -> hmac =0.13.0-pre.4 -> digest =0.11.0-pre.9 (tried 2026-12-12; arti 0.49 also needs Rust 1.92 against the workspace rust-version 1.86). What ships is fixed: the workspace requirement is rusqlite >=0.39, <0.42 (#24), the CI job `rusqlite-041` runs the SQLite client crates on 0.41, and the consumers lock rusqlite 0.41.1 / libsqlite3-sys 0.39.1 (yew, yewd, yew/web, x402-ycash light; none enables `tor`, none holds arti). Not in the six crates ycash6 builds; ycash6's Cargo.lock has no rusqlite, libsqlite3-sys or arti. So the affected SQLite is linked only by this repository's own tests and all-features builds, on databases they create themselves. Revisit when upstream moves bip32/digest off the pre-releases (then: arti 0.49, rusqlite 0.41 in this lock). deny.toml carries the same id"
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0395"
