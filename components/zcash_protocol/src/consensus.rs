@@ -555,8 +555,10 @@ impl Parameters for TestNetwork {
             // CTestNetFastParams): H_V = 510,400, a placeholder until the testnet's launch
             // ceremony; this row follows ycashd's if it moves.
             NetworkUpgrade::Vault => Some(BlockHeight(510_400)),
-            // Yugen (post-quantum shielded pool): regtest/devnet only.
-            NetworkUpgrade::Yugen => None,
+            // Yugen (post-quantum shielded pool) on testnet-yb-fast (ycashd chainparams.cpp,
+            // CTestNetFastParams, 6.23.0-beta5 on): 513,488; mainnet keeps none. This row follows
+            // ycashd's if it moves.
+            NetworkUpgrade::Yugen => Some(BlockHeight(513_488)),
             #[cfg(zcash_unstable = "nu7")]
             NetworkUpgrade::Nu7 => None,
             #[cfg(zcash_unstable = "zfuture")]
@@ -1331,6 +1333,11 @@ mod tests {
             MAIN_NETWORK.activation_height(NetworkUpgrade::PqReady),
             None
         );
+        assert_eq!(
+            TEST_NETWORK.activation_height(NetworkUpgrade::Yugen),
+            Some(BlockHeight(513_488))
+        );
+        assert_eq!(MAIN_NETWORK.activation_height(NetworkUpgrade::Yugen), None);
     }
 
     // Kills: <NetworkUpgrade as Display>::fmt -> Ok(Default::default()).
@@ -1357,7 +1364,7 @@ mod tests {
         );
         assert_eq!(
             BranchId::Vault.height_bounds(&TEST_NETWORK),
-            Some((BlockHeight(510_400), None))
+            Some((BlockHeight(510_400), Some(BlockHeight(513_488))))
         );
         assert_eq!(BranchId::Vault.height_bounds(&MAIN_NETWORK), None);
         // PQREADY shares Vault's height on testnet-yb-fast: its epoch is empty there.
@@ -1366,6 +1373,11 @@ mod tests {
             Some((BlockHeight(510_400), Some(BlockHeight(510_400))))
         );
         assert_eq!(BranchId::PqReady.height_bounds(&MAIN_NETWORK), None);
+        assert_eq!(
+            BranchId::Yugen.height_bounds(&TEST_NETWORK),
+            Some((BlockHeight(513_488), None))
+        );
+        assert_eq!(BranchId::Yugen.height_bounds(&MAIN_NETWORK), None);
     }
 
     /// ycashd's upgrade schedules (ycash6 `upgrade/vault` @ 01d983770a, `src/chainparams.cpp`
@@ -1381,7 +1393,7 @@ mod tests {
         (NetworkUpgrade::Heartwood, 1_100_003, 0x6631_4da3),
         (NetworkUpgrade::Canopy, 1_100_006, 0x19bd_2d2f),
     ];
-    const YCASHD_TESTNET_FAST: [(NetworkUpgrade, u32, u32); 8] = [
+    const YCASHD_TESTNET_FAST: [(NetworkUpgrade, u32, u32); 9] = [
         (NetworkUpgrade::Overwinter, 207_500, 0x5ba8_1b19),
         (NetworkUpgrade::Sapling, 280_000, 0x76b8_09bb),
         (NetworkUpgrade::Ycash, 510_248, 0x374d_694f),
@@ -1392,6 +1404,8 @@ mod tests {
         // CurrentEpoch (the highest active index).
         (NetworkUpgrade::PqReady, 510_400, 0x5051_5231),
         (NetworkUpgrade::Vault, 510_400, 0x6d5b_7a31),
+        // Yugen (ycash6 upgrade/pqready CTestNetFastParams; branch ID "YGN0").
+        (NetworkUpgrade::Yugen, 513_488, 0x5947_4e30),
     ];
 
     /// The consensus branch ID ycashd uses at `height`, from a schedule above.
@@ -1455,6 +1469,10 @@ mod tests {
         assert_eq!(at(510_421), BranchId::Vault);
         assert_eq!(u32::from(at(510_421)), 0x6d5b_7a31);
         assert_eq!(u32::from(at(510_300)), 0x19bd_2d2f);
+        assert_eq!(at(513_487), BranchId::Vault);
+        assert_eq!(at(513_488), BranchId::Yugen);
+        assert_eq!(u32::from(at(513_489)), 0x5947_4e30);
+        assert!(!at(513_488).has_orchard());
         // Vault on Ycash is v4/Sapling-era: no Orchard at any testnet height.
         assert!(!at(510_421).has_orchard());
         // The upgrades are in UPGRADES_IN_ORDER's order on testnet as well.
