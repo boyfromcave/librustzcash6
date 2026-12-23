@@ -24,8 +24,10 @@ on:
   push:
     # The live line only (2026-12-23, compute); an earlier line runs by hand.
     branches: &fork-branches [upgrade/pqready]
+    paths-ignore: &ledger ['contrib/semgrep/findings/**']  # Semgrep's ledger alone (contrib/semgrep/README.md)
   pull_request:
     branches: *fork-branches
+    paths-ignore: *ledger
   schedule:
     - cron: '0 4 * * 0'
   workflow_dispatch:
