@@ -6,7 +6,7 @@
 # (SECURITY-CI.md). One job per leg; every result goes to the run's step summary and, as SARIF, to
 # GitHub code scanning. Nothing here opens a PR or an issue.
 #
-#   gitleaks      PR: the PR's commits, fails on a new leak; nightly / dispatch / push: full history
+#   gitleaks      PR: the PR's commits, fails on a new leak; weekly / dispatch: full history
 #                 (a .gitleaksignore would hold triaged public values, each with its reason; none yet)
 #   osv-scanner   every lockfile (Cargo.lock, the hash-locked Semgrep requirements); fails on a known
 #                 vulnerability not in osv-scanner.toml (each ignore has a reason and an expiry)
@@ -22,11 +22,11 @@
 name: secops
 
 on:
-  push:
-    branches: [upgrade/vault, upgrade/yugen, upgrade/pqready]
+  # Compute (2026-12-23): every pull request, and once a week for newly published advisories (the days are
+  # spread over the repositories). No push run: the pull request was scanned.
   pull_request:
   schedule:
-    - cron: '43 3 * * *'
+    - cron: '43 3 * * 0'
   workflow_dispatch:
 
 permissions: {}

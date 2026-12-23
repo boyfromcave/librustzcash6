@@ -22,12 +22,8 @@ name: ycash fork tests
 
 on:
   push:
-    branches: &fork-branches
-      - upgrade/vault
-      - upgrade/yugen
-      - upgrade/pqready
-      - harden/yellowback
-      - feature/yellowback
+    # The live line only (2026-12-23, compute); an earlier line runs by hand.
+    branches: &fork-branches [upgrade/pqready]
   pull_request:
     branches: *fork-branches
   schedule:
@@ -71,6 +67,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ matrix.branch }}
         run: |
+          # 2026-12-23, compute: the mutation run needs a change on the branch in the last eight days, or
+          # the month's first Sunday. An API error runs it.
+          if [ "$(date -u +%-d)" -gt 7 ]; then
+            old=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$BRANCH&until=$(date -u -d '8 days ago' +%Y-%m-%dT%H:%M:%SZ)&per_page=1" -q '.[0].sha')
+            n=$(gh api "repos/$GITHUB_REPOSITORY/compare/$old...$BRANCH" -q '[.files[].filename | select(test("[.](rs|toml|lock)$"))] | length') || n=1
+            if [ "$n" = 0 ]; then echo "$BRANCH: no Rust change for eight days; skipped"; exit 0; fi
+          fi
           gh workflow run ycash-fork.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f tier=weekly \
             || echo "::warning::could not dispatch the weekly tier on $BRANCH (no such branch, or no ycash-fork.yml there)"
 
