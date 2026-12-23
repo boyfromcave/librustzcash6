@@ -3,6 +3,7 @@ name: GitHub Actions Security Analysis with zizmor 🌈
 on:
   pull_request:
     branches: ["**"]
+    paths-ignore: ['contrib/semgrep/findings/**']  # Semgrep's ledger alone (contrib/semgrep/README.md)
   # Ycash (2026-12-23, compute): weekly in place of a run after every merge.
   schedule:
     - cron: '43 4 * * 0'
